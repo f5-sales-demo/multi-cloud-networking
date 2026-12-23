@@ -38,6 +38,16 @@ variable "task_id" {
 variable "region" {
   type = string
 }
+variable "availability_zone_id" {
+  description = "Stable ID of the available AWS zone shared by all fixture subnets."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z0-9]+(-[a-z0-9]+)*-az[0-9]+$", var.availability_zone_id))
+    error_message = "Supply an AWS Availability Zone ID such as apne1-az1."
+  }
+}
 variable "xc_tenant" {
   type = string
 }
@@ -104,8 +114,9 @@ locals {
 
 }
 
-data "aws_availability_zones" "available" {
-  state = "available"
+data "aws_availability_zone" "selected" {
+  zone_id = var.availability_zone_id
+  state   = "available"
 }
 data "aws_ami" "ce" {
   filter {
@@ -134,7 +145,7 @@ resource "aws_subnet" "slo" {
 
   vpc_id            = aws_vpc.fixture.id
   cidr_block        = "10.252.1.0/24"
-  availability_zone = data.aws_availability_zones.available.names[0]
+  availability_zone = data.aws_availability_zone.selected.name
   tags              = local.tags
 
 }

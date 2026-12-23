@@ -2,7 +2,7 @@ mock_provider "aws" {
   mock_resource "aws_instance" { defaults = { public_ip = "192.0.2.20" } }
   mock_resource "aws_eip" { defaults = { public_ip = "192.0.2.10" } }
   mock_resource "aws_network_interface" { defaults = { mac_address = "00:00:5e:00:53:01" } }
-  mock_data "aws_availability_zones" { defaults = { names = ["ap-northeast-1a"] } }
+  mock_data "aws_availability_zone" { defaults = { name = "ap-northeast-1a" } }
 }
 mock_provider "xcsh" {}
 override_data {
@@ -10,18 +10,28 @@ override_data {
   values = { found = false }
 }
 variables {
-  task_id          = "qualification-test"
-  region           = "ap-northeast-1"
-  xc_tenant        = "qualification-test"
-  ce_image_id      = "ami-0123456789abcdef0"
-  client_image_id  = "ami-0123456789abcdef1"
-  operator_cidr    = "192.0.2.1/32"
-  ssh_public_key   = "ssh-ed25519 c3ludGhldGlj qualification-test"
-  software_version = "synthetic-version"
-  os_version       = "synthetic-os"
+  task_id              = "qualification-test"
+  region               = "ap-northeast-1"
+  availability_zone_id = "apne1-az1"
+  xc_tenant            = "qualification-test"
+  ce_image_id          = "ami-0123456789abcdef0"
+  client_image_id      = "ami-0123456789abcdef1"
+  operator_cidr        = "192.0.2.1/32"
+  ssh_public_key       = "ssh-ed25519 c3ludGhldGlj qualification-test"
+  software_version     = "synthetic-version"
+  os_version           = "synthetic-os"
 }
 run "private_client_and_ce_path" {
   command = apply
+  assert {
+    condition = (
+      data.aws_availability_zone.selected.zone_id == var.availability_zone_id &&
+      aws_subnet.slo.availability_zone == data.aws_availability_zone.selected.name &&
+      aws_subnet.sli.availability_zone == aws_subnet.slo.availability_zone &&
+      aws_subnet.client.availability_zone == aws_subnet.slo.availability_zone
+    )
+    error_message = "All fixture subnets must resolve the selected zone ID."
+  }
   assert {
     condition     = !aws_instance.client.associate_public_ip_address
     error_message = "Traffic client must remain private."
@@ -150,4 +160,11 @@ run "invalid_firewall_action" {
   command = plan
   variables { firewall_action = "NEXT_POLICY" }
   expect_failures = [var.firewall_action]
+}
+
+
+run "availability_zone_requires_stable_id" {
+  command = plan
+  variables { availability_zone_id = "ap-northeast-1a" }
+  expect_failures = [var.availability_zone_id]
 }
