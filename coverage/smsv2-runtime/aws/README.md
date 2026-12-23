@@ -9,7 +9,11 @@ This fixture delivery does not establish completion of the SMSv2 capability fami
 
 The fixture pins Terraform 1.16.5, AWS provider 5.100.0 and XC provider 15.9.0. Supply exact approved
 CE and Amazon Linux 2023 image IDs and matching CE software/OS versions. Origin initialization uses
-Amazon Linux `dnf`. Credentials stay in session environment; do not put them in variables or source.
+Amazon Linux `dnf`. Keep credentials in the session environment, outside variables and source.
+
+Set `availability_zone_id` in the private variable file to the stable AWS zone ID for the
+configured region. With existing fixture state, use the `availability_zone_id` recorded on
+`aws_subnet.slo` and verify the plan preserves all three subnets.
 
 Create a private state directory and a Terraform installation file containing:
 
