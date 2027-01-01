@@ -11,6 +11,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/repo/scripts" "$WORK/repo/sitecli" "$WORK/bin"
 command cp -f "$REPO_ROOT/scripts/capture-sitecli.sh" "$WORK/repo/scripts/"
 command cp -f "$REPO_ROOT/scripts/sitecli-scrub.sh" "$WORK/repo/scripts/"
+command cp -f "$REPO_ROOT/scripts/xcsh-login-profile.sh" "$WORK/repo/scripts/"
 
 cat >"$WORK/repo/sitecli/capture-manifest.json" <<'JSON'
 {

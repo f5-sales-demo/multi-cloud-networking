@@ -374,16 +374,20 @@ if grep -Fq 'ambient-must-not-be-used' "$TF_CALLS"; then
 fi
 echo "ok - matching candidate artifact is selected explicitly and bound to evidence"
 
-context_home="${TMP_ROOT}/context-home"
-mkdir -p "${context_home}/.config/xcsh/contexts"
-printf '{"apiUrl":"https://f5-sales-demo.console.ves.volterra.io","apiToken":"context-token-must-not-leak"}\n' \
-  >"${context_home}/.config/xcsh/contexts/context-test.json"
+cat >"$BIN/xcsh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$#" -eq 4 ] && [ "$1" = login ] && [ "$2" = export ] &&
+  [ "$3" = context-test ] && [ "$4" = --include-token ]
+printf '%s\n' '{"tokensMasked":false,"profiles":[{"apiUrl":"https://f5-sales-demo.console.ves.volterra.io","apiToken":"context-token-must-not-leak"}]}'
+SH
+chmod 755 "$BIN/xcsh"
 evidence="${TMP_ROOT}/context-auth"
 mkdir "$evidence"
 output="${TMP_ROOT}/context-auth.out"
 : >"$TF_CALLS"
-if env -u XCSH_API_URL -u XCSH_API_TOKEN HOME="$context_home" \
-  "$SCRIPT" --execute-uat --xc-context context-test \
+if env -u XCSH_API_URL -u XCSH_API_TOKEN \
+  "$SCRIPT" --execute-uat --login-profile context-test \
   --evidence-dir "$evidence" "${common[@]}" >"$output" 2>&1; then
   fail "non-converged fake topology must stop context-auth UAT"
 fi

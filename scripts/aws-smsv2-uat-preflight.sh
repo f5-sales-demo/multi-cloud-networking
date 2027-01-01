@@ -16,7 +16,7 @@ CREATOR_ID=""
 DEPLOYMENT_GENERATION=""
 COMPONENT="mcn-ce-ha"
 EXPECTED_SITES=()
-XC_CONTEXT="f5-sales-demo"
+LOGIN_PROFILE="${XCSH_LOGIN_PROFILE:-f5-sales-demo}"
 PLAN_MODE="apply"
 LIFECYCLE_PHASE=""
 EXECUTE_UAT=false
@@ -66,7 +66,7 @@ Optional:
   --lifecycle-phase PHASE
                          Required saved-plan phase: bootstrap,
                          bootstrap_retirement, configured, or full_destroy.
-  --xc-context NAME      Defaults to f5-sales-demo when XC environment values are absent.
+  --login-profile NAME      Defaults to f5-sales-demo when XC environment values are absent.
   --candidate-provider-binary PATH
                          Select this local prerelease binary through dev_overrides.
   --candidate-provider-sha256 SHA256:DIGEST
@@ -203,8 +203,8 @@ while [ "$#" -gt 0 ]; do
     DEPLOYMENT_ACTOR_ID=${2:?}
     shift 2
     ;;
-  --xc-context)
-    XC_CONTEXT=${2:?}
+  --login-profile)
+    LOGIN_PROFILE=${2:?}
     shift 2
     ;;
   --candidate-provider-binary)
@@ -337,17 +337,10 @@ verify_candidate_provider() {
   [ "$actual" = "$PROVIDER_SHA256" ]
 }
 
-API_URL=${XCSH_API_URL:-}
-API_TOKEN=${XCSH_API_TOKEN:-}
-if [ -z "$API_URL" ] || [ -z "$API_TOKEN" ]; then
-  CONTEXT_FILE="${HOME}/.config/xcsh/contexts/${XC_CONTEXT}.json"
-  [ -f "$CONTEXT_FILE" ] || block xc_credentials_unavailable
-  [ -n "$API_URL" ] || API_URL=$(jq -r '.apiUrl // empty' "$CONTEXT_FILE")
-  [ -n "$API_TOKEN" ] || API_TOKEN=$(jq -r '.apiToken // empty' "$CONTEXT_FILE")
-fi
-if [ -z "$API_URL" ] || [ -z "$API_TOKEN" ]; then
-  block xc_credentials_unavailable
-fi
+# shellcheck source=scripts/xcsh-login-profile.sh
+source "${REPO_ROOT}/scripts/xcsh-login-profile.sh"
+
+resolve_xc_login_profile "$LOGIN_PROFILE" || block xc_credentials_unavailable
 [ "${API_URL%/}" = "https://${EXPECTED_XC_TENANT}.console.ves.volterra.io" ] || block xc_tenant_mismatch
 
 cat >"${SCRATCH}/main.tf" <<'TF'
