@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Resolve the selected F5 login profile without writing its credentials to disk.
 resolve_xc_login_profile() {
   local selector=$1 profile
