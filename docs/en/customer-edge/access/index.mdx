@@ -58,9 +58,9 @@ fallback — it is the only option.
 Each route uses different credentials, and none of them belongs on a command line.
 
 - **Debug API** — an F5 Distributed Cloud API token, as `XCSH_API_TOKEN`, with the
-  tenant URL as `XCSH_API_URL`. The `xcsh` context file at
-  `~/.config/xcsh/contexts/<tenant>.json` holds both, which is what
-  `scripts/capture-sitecli.sh` reads when the environment does not supply them.
+  tenant URL as `XCSH_API_URL`. Supply both environment values or pass
+  `--login-profile SELECTOR` to `scripts/capture-sitecli.sh`. The script uses
+  current xcsh to resolve the saved profile and defaults to `f5-sales-demo`.
   This deployment's tenant is **`f5-sales-demo`**; a token minted for another tenant
   returns a bare `401` that reads as an expired credential.
 - **Site Console** — two credentials, at different layers. Your interactive Azure login

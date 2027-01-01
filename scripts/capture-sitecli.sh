@@ -43,7 +43,7 @@ CATALOG="${OUT_DIR}/catalog.json"
 MANIFEST="${OUT_DIR}/capture-manifest.json"
 CAPTURE_DIR="${OUT_DIR}/captures"
 
-CONTEXT="${XCSH_CONTEXT:-f5-sales-demo}"
+LOGIN_PROFILE="${XCSH_LOGIN_PROFILE:-f5-sales-demo}"
 SITECLI_NS="system"
 SITE=""
 NODE=""
@@ -63,8 +63,8 @@ usage() {
 
 while [ $# -gt 0 ]; do
   case "$1" in
-  --context)
-    CONTEXT="${2:?--context needs a value}"
+  --login-profile)
+    LOGIN_PROFILE="${2:?--login-profile needs a value}"
     shift 2
     ;;
   --site)
@@ -91,7 +91,7 @@ while [ $# -gt 0 ]; do
   -h | --help) usage ;;
   --token | --api-token)
     die "refusing a token on the command line: it lands in shell history and
-       process listings. Set XCSH_API_TOKEN, or use the xcsh context file."
+       process listings. Set XCSH_API_URL and XCSH_API_TOKEN, or select an F5 login profile."
     ;;
   *) die "unknown argument: $1" ;;
   esac
@@ -101,17 +101,10 @@ command -v jq >/dev/null 2>&1 || die "jq is required"
 [ -f "$SCRUB" ] || die "missing $SCRUB"
 
 # --- credentials -------------------------------------------------------------
-# Environment wins; otherwise read the xcsh context file. Never a CLI argument.
-API_URL="${XCSH_API_URL:-}"
-API_TOKEN="${XCSH_API_TOKEN:-}"
-if [ -z "$API_URL" ] || [ -z "$API_TOKEN" ]; then
-  CTX_FILE="${HOME}/.config/xcsh/contexts/${CONTEXT}.json"
-  [ -f "$CTX_FILE" ] || die "no XCSH_API_URL/XCSH_API_TOKEN in the environment and no context at $CTX_FILE"
-  [ -n "$API_URL" ] || API_URL=$(jq -r '.apiUrl // empty' "$CTX_FILE")
-  [ -n "$API_TOKEN" ] || API_TOKEN=$(jq -r '.apiToken // empty' "$CTX_FILE")
-fi
-[ -n "$API_URL" ] || die "could not resolve the API URL"
-[ -n "$API_TOKEN" ] || die "could not resolve the API token"
+# shellcheck source=scripts/xcsh-login-profile.sh
+source "${REPO_ROOT}/scripts/xcsh-login-profile.sh"
+
+resolve_xc_login_profile "$LOGIN_PROFILE" || die "Set both XCSH_API_URL and XCSH_API_TOKEN, or use --login-profile with current xcsh."
 
 # The tenant name, taken from the API host, is handed to the scrub filter. It shows
 # up inside the internal SA names that ipsec-status and health print — carrying a

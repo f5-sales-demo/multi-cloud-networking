@@ -7,7 +7,7 @@
 #
 # Neither file is committed: backend.hcl names the shared state container, and
 # terraform.tfvars carries per-engineer values. XC provider credentials are NOT
-# listed here — they come from the environment or the xcsh context file and must
+# listed here — they come from the environment or an xcsh login profile and must
 # never be written into the repository.
 terraform/backend.hcl
 terraform/terraform.tfvars
